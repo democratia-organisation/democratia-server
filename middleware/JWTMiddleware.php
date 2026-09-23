@@ -29,11 +29,6 @@ final class JWTMiddleware implements MiddlewareInterface
     private function JWTConfiguration(ServerRequestInterface $request): string|array
     {
         $header = getallheaders();
-        $uri = $request->getUri()->getHost();
-        $client = $request->getServerParams()['REMOTE_ADDR'];
-        $requestMethod = $request->getMethod();
-        $body = [];
-        $jwtChecker = new JwtChecker($uri, $client);
         [$isInDeveloppment, $isInProduction] = ServeurConfigurationMiddleware::EnvDetermination();
         $path = $request->getUri()->getPath();
         if (empty($header['Authorization'])) {
@@ -46,11 +41,16 @@ final class JWTMiddleware implements MiddlewareInterface
                     throw new Exception('Aucun acces', CodeDeRetourApi::Malicious->value);
                 }
             } else {
-                throw new Exception('Entête incorrect', CodeDeRetourApi::Unauthorized->value);
+                throw new Exception('Aucun acces', CodeDeRetourApi::Unauthorized->value);
             }
         } else {
+            $body = [];
+            $uri = $request->getUri()->getHost();
+            $client = $request->getServerParams()['REMOTE_ADDR'];
             $stream = $request->getBody();
             $content = $stream->getContents();
+            $requestMethod = $request->getMethod();
+            $jwtChecker = new JwtChecker($uri, $client);
             if ($stream->isSeekable()) {
                 $stream->rewind();
             }

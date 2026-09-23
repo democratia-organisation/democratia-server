@@ -45,22 +45,37 @@ final class GroupeController
 
     public function GetGroupe(ServerRequestInterface $request, array $args): array
     {
-        return $this->api->execute([$args['idInternaute']], 'SELECT BIN_TO_UUID(g.id_groupe, 1) as id_groupe, nom_groupe, couleur_groupe, g.image, budget, nb_signalement, nbj_dft_discuss, nbj_dft_vote, image_size, ifo.id_role  FROM groupe g  INNER JOIN infos_membre ifo ON g.id_groupe = ifo.id_groupe WHERE ifo.id_internaute=uuid_to_bin(?,1)');
+        $role = $this->api->execute([$args['idInternaute']], 'SELECT id_role  FROM infos_membre ifo  WHERE id_internaute=UUID_TO_BIN(?,1)')[0]['id_role'];
+        $query = '';
+        switch ($role) {
+            case 2:
+                $query = 'SELECT BIN_TO_UUID(g.id_groupe, 1) as id_groupe, nom_groupe, couleur_groupe, g.image, budget, nb_signalement, nbj_dft_discuss, nbj_dft_vote, image_size, ifo.id_role  FROM groupe g  INNER JOIN infos_membre ifo ON g.id_groupe = ifo.id_groupe WHERE ifo.id_internaute=uuid_to_bin(?,1)';
+                break;
+
+            default:
+                $query = 'SELECT BIN_TO_UUID(g.id_groupe, 1) as id_groupe, nom_groupe, couleur_groupe, g.image, budget, nb_signalement, nbj_dft_discuss, nbj_dft_vote, image_size, ifo.id_role  FROM groupe g  INNER JOIN infos_membre ifo ON g.id_groupe = ifo.id_groupe WHERE ifo.id_internaute=uuid_to_bin(?,1)';
+                break;
+        }
+
+        return $this->api->execute([$args['idInternaute']], $query);
     }
 
-    public function AjouterGroupe(ServerRequestInterface $request): array
+    public function AjouterGroupe(ServerRequestInterface $request, array $args): array
     {
-        return $this->api->execute(json_decode($request->getBody()->getContents(), true), 'INSERT INTO groupe (id_groupe,nom_groupe,couleur_groupe,budget,nbj_dft_vote,nbj_dft_discuss) VALUES (UUID_TO_BIN(?,1),?,?,?,?,?)');
+        $content = $request->getBody()->getContents();
+        $this->api->execute(json_decode($content, true), 'INSERT INTO groupe (id_groupe,nom_groupe,couleur_groupe,budget,nbj_dft_vote,nbj_dft_discuss) VALUES (UUID_TO_BIN(?,1),?,?,?,?,?)');
+
+        return $this->api->execute([$content['id_groupe'], $args['id_internaute']], 'INSERT INTO infos_membre VALUES (id_groupe,id_role,id_internaute) (UUID_TO_BIN(?,1),2,UUID_TO_BIN(?,1)');
     }
 
     public function AjouterTheme(ServerRequestInterface $request): array
     {
-        return $this->api->execute(json_decode($request->getBody()->getContents(), true), 'INSERT INTO theme_groupe (id_groupe, id_thematique, budget_thematique) VALUES (UUID_TO_BIN(?,1),?,?)');
+        return $this->api->execute(json_decode($request->getBody()->getContents(), true), 'INSERT INTO theme_groupe (id_groupe, id_thematique, budget_thematique) VALUES (UUID_TO_BIN(?,1),(UUID_TO_BIN(?,1),?)');
     }
 
     public function AjouterInternaute(ServerRequestInterface $request): array
     {
-        return $this->api->execute(json_decode($request->getBody()->getContents(), true), 'INSERT INTO infos_membre (id_groupe,id_internaute,id_role,id_notification)VALUES (UUID_TO_BIN(?,1),?,?,?');
+        return $this->api->execute(json_decode($request->getBody()->getContents(), true), 'INSERT INTO infos_membre (id_groupe,id_internaute,id_role,id_notification)VALUES (UUID_TO_BIN(?,1),(UUID_TO_BIN(?,1),?,?');
     }
 
     public function PublierImageGroupe(ServerRequestInterface $request, array $args): array
