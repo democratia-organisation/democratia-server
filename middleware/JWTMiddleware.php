@@ -26,11 +26,18 @@ final class JWTMiddleware implements MiddlewareInterface
         }
     }
 
-    private function JWTConfiguration(ServerRequestInterface $request): string|array
+    private function JWTConfiguration(ServerRequestInterface $request): string|array|null
     {
         $header = getallheaders();
         [$isInDeveloppment, $isInProduction] = ServeurConfigurationMiddleware::EnvDetermination();
         $path = $request->getUri()->getPath();
+        $requestMethod = $request->getMethod();
+        $uri = $request->getUri()->getHost();
+        $stream = $request->getBody();
+        $content = $stream->getContents();
+        $body = json_decode($content, true);
+        $client = $request->getServerParams()['REMOTE_ADDR'];
+        $jwtChecker = new JwtChecker($uri, $client);
         if (empty($header['Authorization'])) {
             if ($path == '/dashboard') {
                 if ($isInDeveloppment || $isInProduction) {
@@ -38,30 +45,22 @@ final class JWTMiddleware implements MiddlewareInterface
 
                     return null;
                 } else {
-                    throw new Exception('Aucun acces', CodeDeRetourApi::Malicious->value);
+                    throw new Exception('Entête incorrect', CodeDeRetourApi::Malicious->value);
                 }
+            } elseif ($path == '/users/refresh' && $requestMethod == 'POST') {
+                return $jwtChecker->GenerateKey($body[0]);
             } else {
-                throw new Exception('Aucun acces', CodeDeRetourApi::Unauthorized->value);
+                throw new Exception('Entête incorrect', CodeDeRetourApi::Unauthorized->value);
             }
         } else {
-            $body = [];
-            $uri = $request->getUri()->getHost();
-            $client = $request->getServerParams()['REMOTE_ADDR'];
-            $stream = $request->getBody();
-            $content = $stream->getContents();
-            $requestMethod = $request->getMethod();
-            $jwtChecker = new JwtChecker($uri, $client);
             if ($stream->isSeekable()) {
                 $stream->rewind();
             }
-            $body = json_decode($content, true);
             if ($path == '/users/login' && $requestMethod == 'POST') {
                 $jwtChecker->arrayChecker[3] = new SubjectChecker($body[0]);
                 $jwtChecker->CheckJWT($header);
 
                 return $jwtChecker->GetPayload()['sub'];
-            } elseif ($path == '/users/refresh' && $requestMethod == 'POST') {
-                return $jwtChecker->GenerateKey($body[0]);
             } else {
                 return null;
             }

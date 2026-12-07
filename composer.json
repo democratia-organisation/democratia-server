@@ -18,13 +18,20 @@
   "config": {
     "allow-plugins": {
       "php-http/discovery": true,
-      "pestphp/pest-plugin": true
+      "pestphp/pest-plugin": true,
+      "captainhook/plugin-composer": true
     }
+  },
+  "scripts": {
+    "lint": "vendor/bin/pint --test",
+    "lint:fix": "vendor/bin/pint"
   },
   "require-dev": {
     "jetbrains/phpstorm-stubs": "dev-master",
     "laravel/pint": "^1.29",
-    "pestphp/pest": "^4.7"
+    "pestphp/pest": "^4.7",
+    "captainhook/captainhook": "*",
+    "captainhook/plugin-composer": "*"
   },
   "autoload-dev": {
     "psr-4": {

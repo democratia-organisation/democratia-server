@@ -4,8 +4,21 @@ on:
     branches:
       - main
 jobs:
-  afficher:
-    runs-on: bahs
-    steps:
-      - name: affichier
-        run: cat "hello"
+  controler:
+    runs-on: bash
+  env:
+    CAPTAINHOOK_DISABLE: true
+
+  steps:
+    - uses: actions/checkout@v7
+
+    - name: Setup PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.4'
+
+    - name: Install dependencies
+      run: composer install --no-interaction --prefer-dist
+
+    - name: Run PHP Linter
+      run: vendor/bin/php-cs-fixer fix --dry-run --diff

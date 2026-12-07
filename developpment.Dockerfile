@@ -26,6 +26,7 @@ RUN apt-get update && apt-get upgrade --yes && apt-get install --yes --no-instal
     $PHPIZE_DEPS \
     openssh-client \
     wget \
+    gnupg \
     && rm -rf /var/lib/apt/lists/*
 
 RUN cp /usr/local/etc/php/php.ini-development /usr/local/etc/php/php.ini

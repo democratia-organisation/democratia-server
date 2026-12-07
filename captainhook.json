@@ -1,0 +1,37 @@
+{
+  "commit-msg": {
+    "enabled": true,
+    "actions": [
+      {
+        "action": "\\CaptainHook\\App\\Hook\\Message\\Action\\Regex",
+        "options": {
+          "regex": "#^(?=.{1,100}$)(?:build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(?:\\([a-z0-9\\-_/]+\\))?!?: (?![A-Z]).+(?<!\\.)$#",
+          "error": "Message de commit invalide (@commitlint/config-conventional requis).\nExemple : feat(auth): ajout de la connexion"
+        }
+      }
+    ]
+  },
+  "pre-commit": {
+    "enabled": true,
+    "actions": [
+      {
+        "action": "vendor/bin/pint {$STAGED_FILES|of-type:php|separated-by: }",
+        "conditions": [
+          {
+            "exec": "\\CaptainHook\\App\\Hook\\Condition\\FileStaged\\OfType",
+            "args": ["php"]
+          }
+        ]
+      },
+      {
+        "action": "git add {$STAGED_FILES|of-type:php|separated-by: }",
+        "conditions": [
+          {
+            "exec": "\\CaptainHook\\App\\Hook\\Condition\\FileStaged\\OfType",
+            "args": ["php"]
+          }
+        ]
+      }
+    ]
+  }
+}
