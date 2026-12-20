@@ -94,13 +94,8 @@ final class JwtChecker
             ->withPayload($payloadAcces)
             ->addSignature($this->privateKey, ['alg' => 'ES256'])
             ->build();
-        $jwsRefresh = $jwsBuilder
-            ->create()
-            ->withPayload($payloadRefresh)
-            ->addSignature($this->privateKey, ['alg' => 'ES256'])
-            ->build();
         $tokenAccess = $this->jwtSerializer->serialize($jws);
-        $tokenRefresh = $this->jwtSerializer->serialize($jwsRefresh);
+        $tokenRefresh = bin2hex(random_bytes(32));
 
         return ['data' => ['API_KEY' => $tokenAccess, 'REFRESH' => $tokenRefresh], 'code' => CodeDeRetourApi::OK->value];
     }

@@ -4,11 +4,12 @@ namespace Koyok\democratia\routes;
 
 use HaydenPierce\ClassFinder\ClassFinder;
 use Koyok\democratia\data\query\Api;
-use Koyok\democratia\middleware\{ErrorFormatMiddleware, JWTMiddleware, OutputFormatMiddleware, PerformanceMeasureMiddleware, ServeurConfigurationMiddleware};
+use Koyok\democratia\middleware\{CorsMiddleware, ErrorFormatMiddleware, JWTMiddleware, OutputFormatMiddleware, PerformanceMeasureMiddleware, ServeurConfigurationMiddleware};
 use Laminas\Diactoros\{ResponseFactory, ServerRequestFactory};
 use League\Container\Container;
 use League\Route\Strategy\JsonStrategy;
 use Psr\Http\Message\{RequestInterface, ServerRequestInterface};
+use Symfony\Component\Dotenv\Dotenv;
 
 final class Router
 {
@@ -48,7 +49,10 @@ final class Router
     public static function SetMiddleware(): void
     {
         if (Router::$router != null) {
-            Router::$router->middlewares([new PerformanceMeasureMiddleware, new ServeurConfigurationMiddleware, new ErrorFormatMiddleware, new JWTMiddleware, new OutputFormatMiddleware]);
+            new Dotenv()->loadEnv('../.env');
+            $allowedString = $_ENV['ALLOWED_HOST'];
+            $allowedHost = explode(',', $allowedString);
+            Router::$router->middlewares([new PerformanceMeasureMiddleware, new CorsMiddleware($allowedHost), new ServeurConfigurationMiddleware, new ErrorFormatMiddleware, new JWTMiddleware, new OutputFormatMiddleware]);
             [$isInDev, $isInProd] = ServeurConfigurationMiddleware::EnvDetermination();
             if ($isInProd) {
                 Router::$router->setScheme('https');
