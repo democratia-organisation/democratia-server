@@ -10,14 +10,6 @@ use Psr\Http\Message\ServerRequestInterface;
 
 use function Koyok\democratia\lib\buildRefreshCookie;
 
-// TODO : pour implémenter le query route
-/**
- * [<queryPart>] => [
- * "<Method>" => [
- * "{{:}<path>}"  => [{namedParameters}, {dataParameters}  ,"<sql request>", ]
- * ]
- * ]
- */
 final class InternauteController
 {
     public function __construct(private Api $api) {}
@@ -54,7 +46,7 @@ final class InternauteController
             $rawRefresh = $keys['data']['REFRESH'];
             $tokenHash = hash('sha256', $rawRefresh);
             $expiresAt = (new \DateTimeImmutable('+14 days'))->format('Y-m-d H:i:s');
-            $this->api->execute([$user['id_internaute'], $tokenHash, $expiresAt], 'INSERT INTO refresh_tokens (user_id, token_hash, expires_at) VALUES (?, ?, ?)');
+            $this->api->execute([$user['id_internaute'], $tokenHash, $expiresAt], 'INSERT INTO refresh_tokens (id_internaute, token_hash, expires_at) VALUES (?, ?, ?)');
 
             return new JsonResponse($finalKeys)->withAddedHeader('Set-Cookie', buildRefreshCookie($rawRefresh, 14 * 86400));
         } else {
@@ -67,7 +59,7 @@ final class InternauteController
         $body = $request->getBody()->getContents();
         $rawRefreshFromClient = empty($request->getCookieParams()['rt']) ? $request->getCookieParams()['rt'] : $body['refreshToken'];
         $tokenHash = hash('sha256', $rawRefreshFromClient);
-        $row = $this->api->execute([$tokenHash], 'SELECT id, user_id FROM refresh_tokens WHERE token_hash = ? AND revoked_at IS NULL AND expires_at > NOW()');
+        $row = $this->api->execute([$tokenHash], 'SELECT id, id_internaute FROM refresh_tokens WHERE token_hash = ? AND revoked_at IS NULL AND expires_at > NOW()');
         if (! $row) {
             throw new \Exception('Error Processing Request', CodeDeRetourApi::Unauthorized->value);
         }
