@@ -57,7 +57,7 @@ final class ServeurConfigurationMiddleware implements MiddlewareInterface
         return [$environement == 'developpment', $environement == 'production'];
     }
 
-    private static function EnvScanning(string $nomEnv): string
+    public static function EnvScanning(string $nomEnv): string
     {
         return getenv($nomEnv);
     }

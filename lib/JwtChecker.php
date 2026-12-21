@@ -1,6 +1,6 @@
 <?php
 
-namespace Koyok\democratia\middleware;
+namespace Koyok\democratia\lib;
 
 use Exception;
 use Jose\Bundle\JoseFramework\DependencyInjection\Source\KeyManagement\JWKSetSource\JWKSet;
@@ -11,7 +11,6 @@ use Jose\Component\Signature\Algorithm\{ES256, None};
 use Jose\Component\Signature\{JWS, JWSBuilder, JWSTokenSupport, JWSVerifier};
 use Jose\Component\Signature\Serializer\CompactSerializer;
 use Koyok\democratia\domain\Extension\ClockImplementation;
-use Koyok\democratia\lib\CodeDeRetourApi;
 
 final class JwtChecker
 {
@@ -97,7 +96,7 @@ final class JwtChecker
         $tokenAccess = $this->jwtSerializer->serialize($jws);
         $tokenRefresh = bin2hex(random_bytes(32));
 
-        return ['data' => ['API_KEY' => $tokenAccess, 'REFRESH' => $tokenRefresh], 'code' => CodeDeRetourApi::OK->value];
+        return ['data' => ['accessToken' => $tokenAccess, 'refreshToken' => $tokenRefresh], 'code' => CodeDeRetourApi::OK->value];
     }
 
     /**

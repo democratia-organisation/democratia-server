@@ -4,7 +4,7 @@ namespace Koyok\democratia\middleware;
 
 use Exception;
 use Koyok\democratia\domain\Extension\SubjectChecker;
-use Koyok\democratia\lib\CodeDeRetourApi;
+use Koyok\democratia\lib\{CodeDeRetourApi, JwtChecker};
 use Koyok\democratia\routes\Router;
 use Psr\Http\Message\{ResponseInterface, ServerRequestInterface};
 use Psr\Http\Server\{MiddlewareInterface, RequestHandlerInterface};
@@ -34,7 +34,13 @@ final class JWTMiddleware implements MiddlewareInterface
         $body = json_decode($content, true);
         $client = $request->getServerParams()['REMOTE_ADDR'];
         $jwtChecker = new JwtChecker($uri, $client);
-        if (empty($header['Authorization'])) {
+        if ($path == '/users/login' || $path == '/users/refresh') {
+            if ($stream->isSeekable()) {
+                $stream->rewind();
+            }
+
+            return null;
+        } elseif (empty($header['Authorization'])) {
             if ($path == '/dashboard') {
                 if ($isInDeveloppment || $isInProduction) {
                     ServeurConfigurationMiddleware::Dashboard($isInProduction);
@@ -50,7 +56,7 @@ final class JWTMiddleware implements MiddlewareInterface
             if ($stream->isSeekable()) {
                 $stream->rewind();
             }
-            $jwtChecker->arrayChecker[3] = new SubjectChecker($body[0]);
+            $jwtChecker->arrayChecker[3] = new SubjectChecker;
             $jwtChecker->CheckJWT($header);
 
             return $jwtChecker->GetPayload()['sub'];

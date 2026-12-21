@@ -15,6 +15,7 @@ final class InternauteRouter implements RouterInterface
             $route->get('/groupes/{idInternaute:uuid}', [InternauteController::class, 'GetGroupe']);
             $route->post('/login', [InternauteController::class, 'Login']);
             $route->post('/refresh', [InternauteController::class, 'Refresh']);
+            $route->post('/logout', [InternauteController::class, 'Refresh']);
             $route->patch('', [InternauteController::class, 'ModifierInternaute']);
             $route->post('', [InternauteController::class, 'CreerInternaute']);
             $route->delete('/{idInternaute:uuid}', [InternauteController::class, 'SupprimerInternaute']);

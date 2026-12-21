@@ -6,7 +6,7 @@ final class KafkaStatisticMessage implements KafkaMessageInterface
 {
     private string $topic = 'statistique';
 
-    public function __construct(private int $time, private string $path, private string $methode, private int $code) {}
+    public function __construct(private float $time, private string $path, private string $methode, private int $code) {}
 
     public function GeneratePayload(): array
     {
