@@ -1,16 +1,9 @@
 # syntax=docker/dockerfile:1
 
-FROM oven/bun:alpine AS bun_builder
-WORKDIR /app
-COPY package*.json ./
-RUN bun install
-
 FROM php:8.5-fpm
 
-COPY --from=oven/bun:latest /usr/local/bin/bun /usr/local/bin/bun
-COPY --from=oven/bun:latest /usr/local/bin/bunx /usr/local/bin/bunx
+ENV CAPTAINHOOK_DISABLE=true
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
-COPY --from=node:latest /usr/local/bin/node /usr/local/bin/node
 
 ENV PATH="${PATH}:/root/.composer/vendor/bin"
 
@@ -54,7 +47,6 @@ RUN echo "xdebug.mode=debug,develop"  >> /usr/local/etc/php/conf.d/docker-php-ex
 
 WORKDIR /var/www/html
 
-COPY --from=bun_builder /app/node_modules ./node_modules
 COPY composer.json composer.lock* ./
 RUN composer install
 
