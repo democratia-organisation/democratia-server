@@ -10,7 +10,7 @@ use Jose\Component\KeyManagement\JWKFactory;
 use Jose\Component\Signature\Algorithm\{ES256, None};
 use Jose\Component\Signature\{JWS, JWSBuilder, JWSTokenSupport, JWSVerifier};
 use Jose\Component\Signature\Serializer\CompactSerializer;
-use Koyok\democratia\domain\Extension\ClockImplementation;
+use Koyok\democratia\domain\Extension\{ClockImplementation, KidChecker};
 
 final class JwtChecker
 {
@@ -24,15 +24,17 @@ final class JwtChecker
 
     private ClockImplementation $clock;
 
-    private static int $REFRESH_TIME = 3600;
+    public static int $REFRESH_TIME = 3600;
 
     private static int $KEY_TIME = 3600 * 24 * 7;
 
     public array $arrayChecker;
 
+    private string $uri;
+
     private CompactSerializer $jwtSerializer;
 
-    public function __construct(private string $uri, private string $client)
+    public function __construct()
     {
         $this->algorithmManager = new AlgorithmManager([new ES256]);
         $this->clock = new ClockImplementation;
@@ -40,8 +42,10 @@ final class JwtChecker
         $this->arrayChecker = [
             new ExpirationTimeChecker(clock: $this->clock),
             new IssuerChecker([$this->uri]),
-            new AudienceChecker($this->client),
+            new AudienceChecker($this->uri),
+            new KidChecker,
         ];
+        $this->uri = ServiceConfigurationLibrary::EnvScanning('JWT_AUDIENCE');
         $jwsBuilder = new JWSBuilder(new AlgorithmManager([new None]));
         $jwk = new JWK([
             'kty' => 'none',
@@ -62,7 +66,7 @@ final class JwtChecker
         if (file_exists($keyFile)) {
             $this->privateKey = JWKFactory::createFromValues(json_decode(file_get_contents($keyFile), true));
         } else {
-            $this->privateKey = JWKFactory::createECKey('P-256', ['alg' => 'ES256', 'use' => 'sig', 'kid' => 'key-2026-v2']);
+            $this->privateKey = JWKFactory::createECKey('P-256', ['alg' => 'ES256', 'use' => 'sig', 'kid' => 'key-2026-v3']);
             file_put_contents($keyFile, json_encode($this->privateKey->jsonSerialize()));
         }
     }
@@ -74,19 +78,11 @@ final class JwtChecker
         $jwsBuilder = new JWSBuilder($this->algorithmManager);
         $payloadAcces = json_encode([
             'iss' => $this->uri,
-            'aud' => $this->client,
+            'aud' => $this->uri,
             'sub' => $email,
             'iat' => $now,
             'exp' => $now + JwtChecker::$KEY_TIME,
-            'kid' => 'key-2026-v2',
-        ]);
-        $payloadRefresh = json_encode([
-            'iss' => $this->uri,
-            'aud' => $this->client,
-            'sub' => $email,
-            'iat' => $now,
-            'exp' => $now + JwtChecker::$REFRESH_TIME,
-            'kid' => 'key-2026-v2',
+            'kid' => 'key-2026-v3',
         ]);
         $jws = $jwsBuilder
             ->create()

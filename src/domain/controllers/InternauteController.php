@@ -68,9 +68,7 @@ final class InternauteController
 
         // A DECOMMENTER UNE FOIS LE CLIENT CORRIGEE unset($internaute['hashageMDP']);
 
-        $client = $request->getServerParams()['REMOTE_ADDR'] ?? '';
-        $uri = $request->getUri()->getHost();
-        $jwtChecker = new JwtChecker($uri, $client);
+        $jwtChecker = new JwtChecker;
         $keys = $jwtChecker->GenerateKey($internaute['courriel']);
 
         $accessToken = $keys['data']['accessToken'];
@@ -89,12 +87,15 @@ final class InternauteController
                 'refreshToken' => $rawRefresh,
                 'internaute' => $internaute,
             ]);
+        } elseif ($request->getHeaderLine('X-Client-Platform') === 'web') {
+            return (new JsonResponse([
+                'accessToken' => $accessToken,
+                'internaute' => $internaute,
+            ]))->withAddedHeader('Set-Cookie', buildRefreshCookie($rawRefresh, JwtChecker::$REFRESH_TIME));
+        } else {
+            throw new \Exception('Error Processing Request', CodeDeRetourApi::Malicious->value);
         }
 
-        return (new JsonResponse([
-            'accessToken' => $accessToken,
-            'internaute' => $internaute,
-        ]))->withAddedHeader('Set-Cookie', buildRefreshCookie($rawRefresh, 14 * 86400));
     }
 
     public function Refresh(ServerRequestInterface $request): JsonResponse
@@ -102,6 +103,10 @@ final class InternauteController
         $body = $request->getBody()->getContents();
         $rawRefreshFromClient = ! empty($request->getCookieParams()['rt']) ? $request->getCookieParams()['rt'] : json_decode($body, true)['refreshToken'];
         $tokenHash = hash('sha256', $rawRefreshFromClient);
+        $alreadyHashData = $this->api->execute([$tokenHash], 'SELECT token_hash, id_internaute FROM refresh_tokens r INNER JOIN internaute i ON r.id_internaute = i.id_internaute WHERE token_hash = ? AND revoked_at IS NOT NULL');
+        if ($alreadyHashData['data']) {
+            $this->api->execute([$alreadyHashData['data']['id_internaute']], 'DELETE FROM refresh_tokens WHERE id_internaute = ?');
+        }
         $row = $this->api->execute([$tokenHash], 'SELECT nom_internaute, prenom_internaute, adresse_postale, courriel, bin_to_uuid(i.id_internaute, 1) AS id_internaute, hashageMDP
                                                   FROM refresh_tokens r INNER JOIN internaute i ON r.id_internaute = i.id_internaute
                                                   WHERE token_hash = ? AND revoked_at IS NULL AND expires_at > NOW()');
@@ -111,6 +116,21 @@ final class InternauteController
         $this->api->execute([$tokenHash], 'UPDATE refresh_tokens SET revoked_at = NOW() WHERE token_hash = ?');
 
         return $this->Login($request, $row['data'][0]);
+    }
+
+    public function Logout(ServerRequestInterface $request): mixed
+    {
+        $body = $request->getBody()->getContents();
+        $rawFreshToken = ! empty($request->getCookieParams()['rt']) ? $request->getCookieParams()['rt'] : json_decode($body, true)['refreshToken'];
+        $tokenHash = hash('sha256', $rawFreshToken);
+        $response = $this->api->execute([$tokenHash], 'DELETE FROM refresh_tokens WHERE token_hash = ?');
+        if ($request->getHeaderLine('X-Client-Platform') === 'native') {
+            return new JsonResponse($response);
+        } elseif ($request->getHeaderLine('X-Client-Platform') === 'web') {
+            return (new JsonResponse($response))->withAddedHeader('Set-Cookie', buildRefreshCookie());
+        } else {
+            throw new \Exception('Error Processing Request', CodeDeRetourApi::Malicious->value);
+        }
     }
 
     public function SupprimerInternaute(ServerRequestInterface $request, array $args): array

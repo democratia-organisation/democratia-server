@@ -28,17 +28,8 @@ final class JWTMiddleware implements MiddlewareInterface
         $header = getallheaders();
         [$isInDeveloppment, $isInProduction] = ServiceConfigurationLibrary::EnvDetermination();
         $path = $request->getUri()->getPath();
-        $uri = $request->getUri()->getHost();
-        $stream = $request->getBody();
-        $content = $stream->getContents();
-        $body = json_decode($content, true);
-        $client = $request->getServerParams()['REMOTE_ADDR'];
-        $jwtChecker = new JwtChecker($uri, $client);
+        $jwtChecker = new JwtChecker;
         if ($path == '/users/login' || $path == '/users/refresh') {
-            if ($stream->isSeekable()) {
-                $stream->rewind();
-            }
-
             return null;
         } elseif (empty($header['Authorization'])) {
             if ($path == '/dashboard') {
@@ -53,9 +44,6 @@ final class JWTMiddleware implements MiddlewareInterface
                 throw new Exception('Entête incorrect', CodeDeRetourApi::Unauthorized->value);
             }
         } else {
-            if ($stream->isSeekable()) {
-                $stream->rewind();
-            }
             $jwtChecker->arrayChecker[3] = new SubjectChecker;
             $jwtChecker->CheckJWT($header);
 

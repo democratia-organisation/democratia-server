@@ -12,7 +12,7 @@ final class SubjectChecker implements ClaimChecker
             throw new InvalidClaimException('Le sub est absent ou invalide', 'sub', $value);
         }
 
-        // Optionnel (votre TODO) : vérifier en BDD que l'utilisateur existe toujours et n'est pas banni
+        // TODO : vérifier en BDD que l'utilisateur existe toujours et n'est pas banni
     }
 
     public function supportedClaim(): string
