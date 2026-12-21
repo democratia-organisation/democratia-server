@@ -4,6 +4,7 @@ FROM php:8.5-fpm
 
 ENV CAPTAINHOOK_DISABLE=true
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+COPY --from=node:latest /usr/local/bin/node /usr/local/bin/node
 
 ENV PATH="${PATH}:/root/.composer/vendor/bin"
 
