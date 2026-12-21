@@ -4,7 +4,6 @@ namespace Koyok\democratia\lib;
 
 use Jobcloud\Kafka\Message\KafkaProducerMessage;
 use Jobcloud\Kafka\Producer\KafkaProducerBuilder;
-use Koyok\democratia\middleware\ServeurConfigurationMiddleware;
 use RuntimeException;
 
 final class KafkaProducer
@@ -20,7 +19,7 @@ final class KafkaProducer
 
         $producer->produce($message);
 
-        [$isDev, $_] = ServeurConfigurationMiddleware::EnvDetermination();
+        [$isDev, $_] = ServiceConfigurationLibrary::EnvDetermination();
         $flushDuration = $isDev == true ? 20000 : 2000;
         $result = $producer->flush($flushDuration);
 

@@ -42,6 +42,9 @@
       "Koyok\\democratia\\routes\\" : "./routes",
       "Koyok\\democratia\\middleware\\" : "./middleware",
       "Koyok\\democratia\\lib\\" : "./lib"
-    }
+    },
+    "files": [
+        "lib/CookieHelper.php"
+    ]
   }
 }

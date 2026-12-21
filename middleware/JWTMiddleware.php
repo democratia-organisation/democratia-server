@@ -4,7 +4,7 @@ namespace Koyok\democratia\middleware;
 
 use Exception;
 use Koyok\democratia\domain\Extension\SubjectChecker;
-use Koyok\democratia\lib\{CodeDeRetourApi, JwtChecker};
+use Koyok\democratia\lib\{CodeDeRetourApi, JwtChecker, ServiceConfigurationLibrary};
 use Koyok\democratia\routes\Router;
 use Psr\Http\Message\{ResponseInterface, ServerRequestInterface};
 use Psr\Http\Server\{MiddlewareInterface, RequestHandlerInterface};
@@ -26,7 +26,7 @@ final class JWTMiddleware implements MiddlewareInterface
     private function JWTConfiguration(ServerRequestInterface $request): mixed
     {
         $header = getallheaders();
-        [$isInDeveloppment, $isInProduction] = ServeurConfigurationMiddleware::EnvDetermination();
+        [$isInDeveloppment, $isInProduction] = ServiceConfigurationLibrary::EnvDetermination();
         $path = $request->getUri()->getPath();
         $uri = $request->getUri()->getHost();
         $stream = $request->getBody();
@@ -43,7 +43,7 @@ final class JWTMiddleware implements MiddlewareInterface
         } elseif (empty($header['Authorization'])) {
             if ($path == '/dashboard') {
                 if ($isInDeveloppment || $isInProduction) {
-                    ServeurConfigurationMiddleware::Dashboard($isInProduction);
+                    ServiceConfigurationLibrary::Dashboard($isInProduction);
 
                     return null;
                 } else {

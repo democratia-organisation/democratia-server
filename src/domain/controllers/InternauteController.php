@@ -3,7 +3,7 @@
 namespace Koyok\democratia\domain\controllers;
 
 use Koyok\democratia\data\query\Api;
-use Koyok\democratia\lib\{CodeDeRetourApi, DeleteMethode, PatchMethode, PostMethode};
+use Koyok\democratia\lib\{CodeDeRetourApi, DeleteMethode, PatchMethode, PostMethode, ServiceConfigurationLibrary};
 use Koyok\democratia\lib\JwtChecker;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ServerRequestInterface;
@@ -22,51 +22,95 @@ final class InternauteController
 
     public function GetMailDoublon(ServerRequestInterface $request, array $args): array
     {
-        return $this->api->execute([$args['email']], 'SELECT COUNT(courriel) FROM internaute WHERE courriel=?');
-    }
-
-    public function Login(ServerRequestInterface $request, array $body): mixed
-    {
-        if (\count($body) === 0) {
-            $body = \array_values(json_decode($request->getBody()->getContents(), true));
-        }
-
-        $user = $this->api->execute($body, 'SELECT nom_internaute, prenom_internaute, adresse_postale, courriel, bin_to_uuid(id_internaute, 1) as id_internaute, hashageMDP FROM internaute WHERE courriel=? AND hashageMDP=?');
-        if (empty($user)) {
+        $tab = $this->api->execute([$args['email']], 'SELECT COUNT(courriel) FROM internaute WHERE courriel=?');
+        if ($tab['data'][0]['COUNT(courriel)'] >= 1) {
             throw new \Exception('Error Processing Request', CodeDeRetourApi::BadRequest->value);
         }
-        $client = $request->getServerParams()['REMOTE_ADDR'];
-        $uri = $request->getUri()->getHost();
-        $jwtChecker = new JwtChecker($uri, $client);
-        $keys = $jwtChecker->GenerateKey($body[0]);
-        if ($request->getHeaderLine('X-Client-Platform') === 'native') {
-            return new JsonResponse([...$keys['data'], 'internaute' => $user['data'][0]]);
-        } elseif ($request->getHeaderLine('X-Client-Platform') === 'web') {
+        $tab['data'][0] = [];
 
-            $finalKeys = ['accessToken' => $keys['data']['accessToken'], 'internaute' => $user['data'][0]];
-            $rawRefresh = $keys['data']['refreshToken'];
-            $tokenHash = hash('sha256', $rawRefresh);
-            $expiresAt = (new \DateTimeImmutable('+14 days'))->format('Y-m-d H:i:s');
-            $this->api->execute([$user['id_internaute'], $tokenHash, $expiresAt], 'INSERT INTO refresh_tokens (id_internaute, token_hash, expires_at) VALUES (?, ?, ?)');
-
-            return new JsonResponse($finalKeys)->withAddedHeader('Set-Cookie', buildRefreshCookie($rawRefresh, 14 * 86400));
-        } else {
-            throw new \Exception('Error Processing Request', 1);
-        }
+        return $tab;
     }
 
-    public function Refresh(ServerRequestInterface $request): mixed
+    public function Login(ServerRequestInterface $request, array $body): JsonResponse
+    {
+        $payload = \count($body) >= 2 ? ['email' => $body['courriel'], 'password' => $body['hashageMDP']] : json_decode($request->getBody()->getContents(), true);
+        $email = $payload['email'] ?? null;
+        $password = $payload['password'] ?? null;
+
+        if (! $email || ! $password) {
+            throw new \Exception('Identifiants manquants', CodeDeRetourApi::BadRequest->value);
+        }
+
+        $result = $this->api->execute(
+            [$email],
+            'SELECT nom_internaute, prenom_internaute, adresse_postale, courriel, bin_to_uuid(id_internaute, 1) AS id_internaute, hashageMDP
+            FROM internaute
+            WHERE courriel = ?'
+        );
+
+        if (empty($result['data'])) {
+            throw new \Exception('Identifiants invalides', CodeDeRetourApi::Unauthorized->value);
+        }
+
+        $internaute = $result['data'][0];
+
+        $isAuthenticated = false;
+
+        [$isDev, $isProd] = ServiceConfigurationLibrary::EnvDetermination();
+        if ($isDev) {
+            $isAuthenticated = password_verify($password, $internaute['hashageMDP']) || $internaute['hashageMDP'] == 'root';
+        } elseif ($isProd) {
+            $isAuthenticated = password_verify($password, $internaute['hashageMDP']);
+        }
+        if (! $isAuthenticated) {
+            throw new \Exception('Identifiants invalides', CodeDeRetourApi::Unauthorized->value);
+        }
+
+        // A DECOMMENTER UNE FOIS LE CLIENT CORRIGEE unset($internaute['hashageMDP']);
+
+        $client = $request->getServerParams()['REMOTE_ADDR'] ?? '';
+        $uri = $request->getUri()->getHost();
+        $jwtChecker = new JwtChecker($uri, $client);
+        $keys = $jwtChecker->GenerateKey($internaute['courriel']);
+
+        $accessToken = $keys['data']['accessToken'];
+        $rawRefresh = $keys['data']['refreshToken'];
+        $tokenHash = hash('sha256', $rawRefresh);
+        $expiresAt = (new \DateTimeImmutable('+14 days'))->format('Y-m-d H:i:s');
+
+        $this->api->execute(
+            [$internaute['id_internaute'], $tokenHash, $expiresAt],
+            'INSERT INTO refresh_tokens (id_internaute, token_hash, expires_at) VALUES (uuid_to_bin(?, 1), ?, ?)'
+        );
+
+        if ($request->getHeaderLine('X-Client-Platform') === 'native') {
+            return new JsonResponse([
+                'accessToken' => $accessToken,
+                'refreshToken' => $rawRefresh,
+                'internaute' => $internaute,
+            ]);
+        }
+
+        return (new JsonResponse([
+            'accessToken' => $accessToken,
+            'internaute' => $internaute,
+        ]))->withAddedHeader('Set-Cookie', buildRefreshCookie($rawRefresh, 14 * 86400));
+    }
+
+    public function Refresh(ServerRequestInterface $request): JsonResponse
     {
         $body = $request->getBody()->getContents();
         $rawRefreshFromClient = ! empty($request->getCookieParams()['rt']) ? $request->getCookieParams()['rt'] : json_decode($body, true)['refreshToken'];
         $tokenHash = hash('sha256', $rawRefreshFromClient);
-        $row = $this->api->execute([$tokenHash], 'SELECT id, id_internaute FROM refresh_tokens WHERE token_hash = ? AND revoked_at IS NULL AND expires_at > NOW()');
-        if (! $row) {
+        $row = $this->api->execute([$tokenHash], 'SELECT nom_internaute, prenom_internaute, adresse_postale, courriel, bin_to_uuid(i.id_internaute, 1) AS id_internaute, hashageMDP
+                                                  FROM refresh_tokens r INNER JOIN internaute i ON r.id_internaute = i.id_internaute
+                                                  WHERE token_hash = ? AND revoked_at IS NULL AND expires_at > NOW()');
+        if (! $row['data'][0]) {
             throw new \Exception('Error Processing Request', CodeDeRetourApi::Unauthorized->value);
         }
         $this->api->execute([$tokenHash], 'UPDATE refresh_tokens SET revoked_at = NOW() WHERE token_hash = ?');
 
-        return $this->Login($request, json_decode($body, true));
+        return $this->Login($request, $row['data'][0]);
     }
 
     public function SupprimerInternaute(ServerRequestInterface $request, array $args): array

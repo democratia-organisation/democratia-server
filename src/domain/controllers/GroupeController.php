@@ -45,19 +45,24 @@ final class GroupeController
 
     public function GetGroupe(ServerRequestInterface $request, array $args): array
     {
-        $role = $this->api->execute([$args['idInternaute']], 'SELECT id_role  FROM infos_membre ifo  WHERE id_internaute=UUID_TO_BIN(?,1)')[0]['id_role'];
-        $query = '';
-        switch ($role) {
-            case 2:
-                $query = 'SELECT BIN_TO_UUID(g.id_groupe, 1) as id_groupe, nom_groupe, couleur_groupe, g.image, budget, nb_signalement, nbj_dft_discuss, nbj_dft_vote, image_size, ifo.id_role  FROM groupe g  INNER JOIN infos_membre ifo ON g.id_groupe = ifo.id_groupe WHERE ifo.id_internaute=uuid_to_bin(?,1)';
-                break;
+        $firstRequest = $this->api->execute([$args['idInternaute']], 'SELECT BIN_TO_UUID(g.id_groupe, 1) as id_groupe, nom_groupe, couleur_groupe, 
+        g.image AS image, budget, nb_signalement, nbj_dft_discuss, nbj_dft_vote, image_size, ifo.id_role  
+        FROM groupe g  INNER JOIN infos_membre ifo ON g.id_groupe = ifo.id_groupe WHERE ifo.id_internaute=uuid_to_bin(?,1)');
 
-            default:
-                $query = 'SELECT BIN_TO_UUID(g.id_groupe, 1) as id_groupe, nom_groupe, couleur_groupe, g.image, budget, nb_signalement, nbj_dft_discuss, nbj_dft_vote, image_size, ifo.id_role  FROM groupe g  INNER JOIN infos_membre ifo ON g.id_groupe = ifo.id_groupe WHERE ifo.id_internaute=uuid_to_bin(?,1)';
-                break;
+        foreach ($firstRequest['data'] as $key => $value) {
+            $role = $value['id_role'];
+            $is_admin = false;
+            switch ($role) {
+                case 2:
+                    $is_admin = true;
+                    break;
+                default:
+                    break;
+            }
+            $firstRequest['data'][$key]['is_admin'] = $is_admin;
         }
 
-        return $this->api->execute([$args['idInternaute']], $query);
+        return $firstRequest;
     }
 
     public function AjouterGroupe(ServerRequestInterface $request, array $args): array

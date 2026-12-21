@@ -2,7 +2,7 @@
 
 namespace Koyok\democratia\middleware;
 
-use Koyok\democratia\lib\CodeDeRetourApi;
+use Koyok\democratia\lib\{CodeDeRetourApi, ServiceConfigurationLibrary};
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\{ResponseInterface, ServerRequestInterface};
 use Psr\Http\Server\{MiddlewareInterface, RequestHandlerInterface};
@@ -15,7 +15,7 @@ final class ErrorFormatMiddleware implements MiddlewareInterface
         try {
             return $handler->handle($request);
         } catch (Throwable $th) {
-            [$isInDeveloppment, $isInProduction] = ServeurConfigurationMiddleware::EnvDetermination();
+            [$isInDeveloppment, $isInProduction] = ServiceConfigurationLibrary::EnvDetermination();
             [$retour, $code] = $this->ErrorFormating($th, $isInProduction, $isInDeveloppment);
 
             return new JsonResponse($retour, status: $code);
