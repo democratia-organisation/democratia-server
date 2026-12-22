@@ -74,7 +74,7 @@ final class InternauteController
         $accessToken = $keys['data']['accessToken'];
         $rawRefresh = $keys['data']['refreshToken'];
         $tokenHash = hash('sha256', $rawRefresh);
-        $expiresAt = (new \DateTimeImmutable('+14 days'))->format('Y-m-d H:i:s');
+        $expiresAt = new \DateTimeImmutable('+14 days')->format('Y-m-d H:i:s');
 
         $this->api->execute(
             [$internaute['id_internaute'], $tokenHash, $expiresAt],
@@ -88,10 +88,10 @@ final class InternauteController
                 'internaute' => $internaute,
             ]);
         } elseif ($request->getHeaderLine('X-Client-Platform') === 'web') {
-            return (new JsonResponse([
+            return new JsonResponse([
                 'accessToken' => $accessToken,
                 'internaute' => $internaute,
-            ]))->withAddedHeader('Set-Cookie', buildRefreshCookie($rawRefresh, JwtChecker::$REFRESH_TIME));
+            ])->withAddedHeader('Set-Cookie', buildRefreshCookie($rawRefresh, JwtChecker::$REFRESH_TIME));
         } else {
             throw new \Exception('Error Processing Request', CodeDeRetourApi::Malicious->value);
         }
@@ -127,7 +127,7 @@ final class InternauteController
         if ($request->getHeaderLine('X-Client-Platform') === 'native') {
             return new JsonResponse($response);
         } elseif ($request->getHeaderLine('X-Client-Platform') === 'web') {
-            return (new JsonResponse($response))->withAddedHeader('Set-Cookie', buildRefreshCookie());
+            return new JsonResponse($response)->withAddedHeader('Set-Cookie', buildRefreshCookie());
         } else {
             throw new \Exception('Error Processing Request', CodeDeRetourApi::Malicious->value);
         }
@@ -148,14 +148,16 @@ final class InternauteController
     public function CreerInternaute(ServerRequestInterface $request): array
     {
         $requete = $this->api->tryGetAction('CreerUtilisateur', PostMethode::class);
+        $content = json_decode($request->getBody()->getContents(), true);
 
-        return $this->api->execute(json_decode($request->getBody()->getContents(), true), $requete);
+        return $this->api->execute(...$content, $requete);
     }
 
     public function ModifierInternaute(ServerRequestInterface $request): array
     {
         $requete = $this->api->tryGetAction('ModifInfoInternaute', PatchMethode::class);
+        $content = json_decode($request->getBody()->getContents(), true);
 
-        return $this->api->execute(json_decode($request->getBody()->getContents(), true), $requete);
+        return $this->api->execute(...$content, $requete);
     }
 }

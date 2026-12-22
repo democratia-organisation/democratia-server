@@ -56,6 +56,6 @@ final class NotificationController
     {
         $body = $request->getBody()->getContents();
 
-        return $this->api->execute([...json_decode($body, true), ...array_values($args)], 'UPDATE infos_membre SET notifications=? WHERE id_groupe=uuid_to_bin(?,1) AND id_internaute=uuid_to_bin(?,1)');
+        return $this->api->execute([...json_decode($body, true), ...$args], 'UPDATE infos_membre SET notifications=? WHERE id_groupe=uuid_to_bin(?,1) AND id_internaute=uuid_to_bin(?,1)');
     }
 }

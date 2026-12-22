@@ -56,6 +56,7 @@ final class Router
             if ($isInProd) {
                 Router::$router->setScheme('https');
                 Router::$router->setPort(443);
+                ServiceConfigurationLibrary::Https_Configuration();
             } elseif ($isInDev) {
                 Router::$router->setScheme('http');
                 Router::$router->setPort(80);

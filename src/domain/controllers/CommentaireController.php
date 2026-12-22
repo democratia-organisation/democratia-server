@@ -18,7 +18,7 @@ final class CommentaireController
     public function PostMessage(ServerRequestInterface $request, array $args): array
     {
         $body = json_decode($request->getBody()->getContents(), true);
-        $contenu = $this->api->execute([...array_values($body[0]), ...array_values($args)], 'INSERT INTO commentaire (contenu_message,horodatage,id_internaute,id_groupe,id_proposition)VALUES (?,?,uuid_to_bin(?,1),uuid_to_bin(?,1),?);');
+        $contenu = $this->api->execute([...$body[0], ...$args], 'INSERT INTO commentaire (contenu_message,horodatage,id_internaute,id_groupe,id_proposition)VALUES (?,?,uuid_to_bin(?,1),uuid_to_bin(?,1),?);');
         if ($contenu['sucess'] == true) {
             $broker = new KafkaProducer;
             $options = new KafkaMobileNotificationMessage()
