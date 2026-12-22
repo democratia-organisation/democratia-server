@@ -18,7 +18,7 @@ final class CorsMiddleware implements MiddlewareInterface
         $origin = $request->getHeaderLine('Origin');
         $response = $handler->handle($request);
 
-        return $this->IsAllowed($request, $this->allowedOrigins, $origin) ? $this->withCorsHeaders($response, $origin) : throw new \Exception('Error Processing Request', CodeDeRetourApi::Forbidden->value);
+        return $this->IsAllowed($request, $this->allowedOrigins, $origin) ? $this->withCorsHeaders($response, $origin) : $response;
 
     }
 

@@ -68,7 +68,7 @@ final class GroupeController
     public function AjouterGroupe(ServerRequestInterface $request, array $args): array
     {
         $content = json_decode($request->getBody()->getContents());
-        $this->api->execute(...$content, 'INSERT INTO groupe (id_groupe,nom_groupe,couleur_groupe,budget,nbj_dft_vote,nbj_dft_discuss) VALUES (UUID_TO_BIN(?,1),?,?,?,?,?)');
+        $this->api->execute(array_values($content), 'INSERT INTO groupe (id_groupe,nom_groupe,couleur_groupe,budget,nbj_dft_vote,nbj_dft_discuss) VALUES (UUID_TO_BIN(?,1),?,?,?,?,?)');
 
         return $this->api->execute([$content['id_groupe'], $args['id_internaute']], 'INSERT INTO infos_membre VALUES (id_groupe,id_role,id_internaute) (UUID_TO_BIN(?,1),2,UUID_TO_BIN(?,1)');
     }
@@ -77,14 +77,14 @@ final class GroupeController
     {
         $content = json_decode($request->getBody()->getContents(), true);
 
-        return $this->api->execute(...$content, 'INSERT INTO theme_groupe (id_groupe, id_thematique, budget_thematique) VALUES (UUID_TO_BIN(?,1),(UUID_TO_BIN(?,1),?)');
+        return $this->api->execute(array_values($content), 'INSERT INTO theme_groupe (id_groupe, id_thematique, budget_thematique) VALUES (UUID_TO_BIN(?,1),(UUID_TO_BIN(?,1),?)');
     }
 
     public function AjouterInternaute(ServerRequestInterface $request): array
     {
         $content = json_decode($request->getBody()->getContents(), true);
 
-        return $this->api->execute(...$content, 'INSERT INTO infos_membre (id_groupe,id_internaute,id_role,id_notification)VALUES (UUID_TO_BIN(?,1),(UUID_TO_BIN(?,1),?,?');
+        return $this->api->execute(array_values($content), 'INSERT INTO infos_membre (id_groupe,id_internaute,id_role,id_notification)VALUES (UUID_TO_BIN(?,1),(UUID_TO_BIN(?,1),?,?');
     }
 
     public function PublierImageGroupe(ServerRequestInterface $request, array $args): array

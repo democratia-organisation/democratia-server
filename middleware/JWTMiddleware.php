@@ -29,7 +29,7 @@ final class JWTMiddleware implements MiddlewareInterface
         [$isInDeveloppment, $isInProduction] = ServiceConfigurationLibrary::EnvDetermination();
         $path = $request->getUri()->getPath();
         $jwtChecker = new JwtChecker;
-        if ($path == '/users/login' || $path == '/users/refresh') {
+        if ($path == '/auth/login' || $path == '/auth/refresh' || $path == '/auth/logout') {
             return null;
         } elseif (empty($header['Authorization'])) {
             if ($path == '/dashboard') {

@@ -103,7 +103,7 @@ final class InternauteController
         $body = $request->getBody()->getContents();
         $rawRefreshFromClient = ! empty($request->getCookieParams()['rt']) ? $request->getCookieParams()['rt'] : json_decode($body, true)['refreshToken'];
         $tokenHash = hash('sha256', $rawRefreshFromClient);
-        $alreadyHashData = $this->api->execute([$tokenHash], 'SELECT token_hash, id_internaute FROM refresh_tokens r INNER JOIN internaute i ON r.id_internaute = i.id_internaute WHERE token_hash = ? AND revoked_at IS NOT NULL');
+        $alreadyHashData = $this->api->execute([$tokenHash], 'SELECT token_hash, r.id_internaute FROM refresh_tokens r INNER JOIN internaute i ON r.id_internaute = i.id_internaute WHERE token_hash = ? AND revoked_at IS NOT NULL');
         if ($alreadyHashData['data']) {
             $this->api->execute([$alreadyHashData['data']['id_internaute']], 'DELETE FROM refresh_tokens WHERE id_internaute = ?');
         }
@@ -118,7 +118,7 @@ final class InternauteController
         return $this->Login($request, $row['data'][0]);
     }
 
-    public function Logout(ServerRequestInterface $request): mixed
+    public function Logout(ServerRequestInterface $request): JsonResponse
     {
         $body = $request->getBody()->getContents();
         $rawFreshToken = ! empty($request->getCookieParams()['rt']) ? $request->getCookieParams()['rt'] : json_decode($body, true)['refreshToken'];
@@ -150,7 +150,7 @@ final class InternauteController
         $requete = $this->api->tryGetAction('CreerUtilisateur', PostMethode::class);
         $content = json_decode($request->getBody()->getContents(), true);
 
-        return $this->api->execute(...$content, $requete);
+        return $this->api->execute(array_values($content), $requete);
     }
 
     public function ModifierInternaute(ServerRequestInterface $request): array
@@ -158,6 +158,6 @@ final class InternauteController
         $requete = $this->api->tryGetAction('ModifInfoInternaute', PatchMethode::class);
         $content = json_decode($request->getBody()->getContents(), true);
 
-        return $this->api->execute(...$content, $requete);
+        return $this->api->execute(array_values($content), $requete);
     }
 }

@@ -11,7 +11,7 @@ final class KafkaProducer
     public function Produce(KafkaMessageInterface $message): void
     {
         $producer = KafkaProducerBuilder::create()
-            ->withAdditionalBroker(getenv('KAFKA_URL'))
+            ->withAdditionalBroker(ServiceConfigurationLibrary::EnvScanning('KAFKA_URL'))
             ->build();
 
         $message = KafkaProducerMessage::create($message->GetTopic(), $message->GetNombreOffsetPublication())

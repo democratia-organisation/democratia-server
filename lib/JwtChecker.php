@@ -39,13 +39,13 @@ final class JwtChecker
         $this->algorithmManager = new AlgorithmManager([new ES256]);
         $this->clock = new ClockImplementation;
         $this->jwtSerializer = new CompactSerializer;
+        $this->uri = ServiceConfigurationLibrary::EnvScanning('JWT_AUDIENCE');
         $this->arrayChecker = [
             new ExpirationTimeChecker(clock: $this->clock),
             new IssuerChecker([$this->uri]),
             new AudienceChecker($this->uri),
             new KidChecker,
         ];
-        $this->uri = ServiceConfigurationLibrary::EnvScanning('JWT_AUDIENCE');
         $jwsBuilder = new JWSBuilder(new AlgorithmManager([new None]));
         $jwk = new JWK([
             'kty' => 'none',
