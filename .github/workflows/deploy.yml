@@ -10,7 +10,7 @@ on:
       - completed
 jobs:
   afficher:
-    runs-on: bahs
+    runs-on: bash
     steps:
       - name: affichier
         run: cat "hello"
