@@ -3,22 +3,23 @@ on:
   pull_request:
     branches:
       - main
+
 jobs:
   controler:
-    runs-on: bash
+    runs-on: ubuntu-latest
     env:
       CAPTAINHOOK_DISABLE: true
 
-  steps:
-    - uses: actions/checkout@v7
+    steps:
+      - uses: actions/checkout@v4
 
-    - name: Setup PHP
-      uses: shivammathur/setup-php@v2
-      with:
-        php-version: "8.4"
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
 
-    - name: Install dependencies
-      run: composer install --no-interaction --prefer-dist
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist
 
-    - name: Run PHP Linter
-      run: vendor/bin/php-cs-fixer fix --dry-run --diff
+      - name: Run PHP Linter
+        run: vendor/bin/php-cs-fixer fix --dry-run --diff

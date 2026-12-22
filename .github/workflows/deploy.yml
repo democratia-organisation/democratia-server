@@ -10,7 +10,7 @@ on:
       - completed
 jobs:
   afficher:
-    runs-on: bash
+    runs-on: ubuntu-latest
     steps:
       - name: affichier
         run: cat "hello"
