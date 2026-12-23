@@ -1,6 +1,6 @@
 FROM php:8-fpm-alpine@sha256:41848df84031c4fe6e898f79461ec62edc4c7008e9a5e361e552859b0482b9d7
 
-LABEL com.democratia.server="1.0.0"
+LABEL com.koyok.democratia.server="1.0.0"
 
 COPY --from=mlocati/php-extension-installer /usr/bin/install-php-extensions /usr/local/bin/
 RUN install-php-extensions pdo_mysql gd zip opcache rdkafka
