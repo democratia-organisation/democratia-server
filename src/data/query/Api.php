@@ -24,7 +24,7 @@ final class Api
 
     private string $messageDeRetour;
 
-    private mixed $valeurRetourne;
+    public mixed $valeurRetourne;
 
     private array $arrayRetour;
 
@@ -67,11 +67,11 @@ final class Api
             $this->messageDeRetour = 'Ressource obtenu avec sucess';
         }
 
-        return $this->getTabRetour();
+        return $this->valeurRetourne;
 
     }
 
-    private function getTabRetour(): array
+    public function getTabRetour(): array
     {
         $this->arrayRetour['sucess'] = $this->isSuccess;
         $this->arrayRetour['message'] = $this->messageDeRetour;

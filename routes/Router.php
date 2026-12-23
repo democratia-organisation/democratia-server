@@ -17,7 +17,7 @@ final class Router
 
     private static ?ServerRequestInterface $request = null;
 
-    private static ?Container $container = null;
+    public static ?Container $container = null;
 
     private static ?ResponseFactory $responseFactory = null;
 
@@ -48,10 +48,14 @@ final class Router
 
     public static function SetMiddleware(): void
     {
+        Router::$container = new Container;
+        Router::$container->add(Api::class)->setShared(true);
+        Router::$container->add(OutputFormatMiddleware::class)->addArgument(Api::class);
         if (Router::$router != null) {
+            $outputMiddleware = Router::$container->get(OutputFormatMiddleware::class);
             $allowedString = ServiceConfigurationLibrary::EnvScanning('ALLOWED_HOST');
             $allowedHost = explode(',', $allowedString);
-            Router::$router->middlewares([new PerformanceMeasureMiddleware, new CorsMiddleware($allowedHost), new ServeurConfigurationMiddleware, new ErrorFormatMiddleware, new JWTMiddleware, new OutputFormatMiddleware]);
+            Router::$router->middlewares([new PerformanceMeasureMiddleware, new CorsMiddleware($allowedHost), new ServeurConfigurationMiddleware, new ErrorFormatMiddleware, new JWTMiddleware, $outputMiddleware]);
             [$isInDev, $isInProd] = ServiceConfigurationLibrary::EnvDetermination();
             if ($isInProd) {
                 Router::$router->setScheme('https');
@@ -67,9 +71,6 @@ final class Router
 
     public static function SetContainer(string $className): void
     {
-        if (Router::$container == null) {
-            Router::$container = new Container;
-        }
         if (Router::$responseFactory == null) {
             Router::$responseFactory = new ResponseFactory;
         }
@@ -78,7 +79,6 @@ final class Router
         }
         if (Router::$request != null) {
             Router::$container->add($className)->addArgument(Api::class);
-            Router::$container->add(Api::class);
 
             Router::$strategy->setContainer(Router::$container);
             Router::$router->setStrategy(Router::$strategy);

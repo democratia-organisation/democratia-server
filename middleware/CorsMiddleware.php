@@ -25,20 +25,16 @@ final class CorsMiddleware implements MiddlewareInterface
     public static function withCorsHeaders(ResponseInterface $response, string $origin): ResponseInterface
     {
         [$isDev, $isProd] = ServiceConfigurationLibrary::EnvDetermination();
+        $response = $response
+            ->withHeader('Access-Control-Allow-Origin', $origin)
+            ->withHeader('Access-Control-Allow-Credentials', 'true')
+            ->withHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Client-Platform')
+            ->withHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS')
+            ->withHeader('Vary', 'Origin');
         if ($isDev) {
-            return $response
-                ->withHeader('Access-Control-Allow-Origin', $origin)
-                ->withHeader('Access-Control-Allow-Credentials', 'true')
-                ->withHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Client-Platform')
-                ->withHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS')
-                ->withHeader('Vary', 'Origin');
+            return $response;
         } elseif ($isProd) {
             return $response
-                ->withHeader('Access-Control-Allow-Origin', $origin)
-                ->withHeader('Access-Control-Allow-Credentials', 'true')
-                ->withHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Client-Platform')
-                ->withHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS')
-                ->withHeader('Vary', 'Origin')
                 ->withHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
                 ->withHeader('X-Content-Type-Options', 'nosniff')
                 ->withHeader('X-Frame-Options', 'DENY');

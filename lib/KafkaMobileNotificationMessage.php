@@ -115,10 +115,10 @@ final class KafkaMobileNotificationMessage implements KafkaMessageInterface
             ],
         ];
         if ($this->authorize_token != null) {
-            $payload['data']['authorize_token'] = $this->authorize_token;
+            $payload['authorize_token'] = $this->authorize_token;
         }
         if ($this->url != null) {
-            $payload['data']['url'] = $this->url;
+            $payload['url'] = $this->url;
         }
 
         return $payload;

@@ -23,19 +23,18 @@ final class InternauteController
     public function GetMailDoublon(ServerRequestInterface $request, array $args): array
     {
         $tab = $this->api->execute([$args['email']], 'SELECT COUNT(courriel) FROM internaute WHERE courriel=?');
-        if ($tab['data'][0]['COUNT(courriel)'] >= 1) {
+        if ($tab[0]['COUNT(courriel)'] >= 1) {
             throw new \Exception('Error Processing Request', CodeDeRetourApi::BadRequest->value);
         }
-        $tab['data'][0] = [];
+        $tab = [];
 
         return $tab;
     }
 
     public function Login(ServerRequestInterface $request, array $body): JsonResponse
     {
-        $payload = \count($body) >= 2 ? ['email' => $body['courriel'], 'password' => $body['hashageMDP']] : json_decode($request->getBody()->getContents(), true);
-        $email = $payload['email'] ?? null;
-        $password = $payload['password'] ?? null;
+        $email = $body['email'] ?? null;
+        $password = $body['password'] ?? null;
 
         if (! $email || ! $password) {
             throw new \Exception('Identifiants manquants', CodeDeRetourApi::BadRequest->value);
@@ -48,11 +47,11 @@ final class InternauteController
             WHERE courriel = ?'
         );
 
-        if (empty($result['data'])) {
+        if (empty($result)) {
             throw new \Exception('Identifiants invalides', CodeDeRetourApi::Unauthorized->value);
         }
 
-        $internaute = $result['data'][0];
+        $internaute = $result[0];
 
         $isAuthenticated = false;
 
@@ -71,8 +70,8 @@ final class InternauteController
         $jwtChecker = new JwtChecker;
         $keys = $jwtChecker->GenerateKey($internaute['courriel']);
 
-        $accessToken = $keys['data']['accessToken'];
-        $rawRefresh = $keys['data']['refreshToken'];
+        $accessToken = $keys['accessToken'];
+        $rawRefresh = $keys['refreshToken'];
         $tokenHash = hash('sha256', $rawRefresh);
         $expiresAt = new \DateTimeImmutable('+14 days')->format('Y-m-d H:i:s');
 
@@ -104,18 +103,18 @@ final class InternauteController
         $rawRefreshFromClient = ! empty($request->getCookieParams()['rt']) ? $request->getCookieParams()['rt'] : json_decode($body, true)['refreshToken'];
         $tokenHash = hash('sha256', $rawRefreshFromClient);
         $alreadyHashData = $this->api->execute([$tokenHash], 'SELECT token_hash, r.id_internaute FROM refresh_tokens r INNER JOIN internaute i ON r.id_internaute = i.id_internaute WHERE token_hash = ? AND revoked_at IS NOT NULL');
-        if ($alreadyHashData['data']) {
-            $this->api->execute([$alreadyHashData['data']['id_internaute']], 'DELETE FROM refresh_tokens WHERE id_internaute = ?');
+        if ($alreadyHashData) {
+            $this->api->execute([$alreadyHashData['id_internaute']], 'DELETE FROM refresh_tokens WHERE id_internaute = ?');
         }
-        $row = $this->api->execute([$tokenHash], 'SELECT nom_internaute, prenom_internaute, adresse_postale, courriel, bin_to_uuid(i.id_internaute, 1) AS id_internaute, hashageMDP
-                                                  FROM refresh_tokens r INNER JOIN internaute i ON r.id_internaute = i.id_internaute
+        $row = $this->api->execute([$tokenHash], 'SELECT courriel AS email, hashageMDP AS password
+                                                  FROM internaute i INNER JOIN refresh_tokens r ON i.id_internaute = r.id_internaute
                                                   WHERE token_hash = ? AND revoked_at IS NULL AND expires_at > NOW()');
-        if (! $row['data'][0]) {
+        if (! $row[0]) {
             throw new \Exception('Error Processing Request', CodeDeRetourApi::Unauthorized->value);
         }
         $this->api->execute([$tokenHash], 'UPDATE refresh_tokens SET revoked_at = NOW() WHERE token_hash = ?');
 
-        return $this->Login($request, $row['data'][0]);
+        return $this->Login($request, $row[0]);
     }
 
     public function Logout(ServerRequestInterface $request): JsonResponse

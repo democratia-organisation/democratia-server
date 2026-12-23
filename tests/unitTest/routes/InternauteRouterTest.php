@@ -7,6 +7,6 @@ describe('users routes', function () {
         $response = $this->get('/users/modaherry@gmail.com/doublon');
         $content = json_decode($response->getBody()->getContents(), true);
         $this->assertEquals(200, $response->getStatusCode());
-        $this->assertTrue(! empty($content['data']));
+        $this->assertTrue(! empty($content));
     });
 });

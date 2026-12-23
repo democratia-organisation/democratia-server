@@ -8,9 +8,8 @@ use Laminas\Diactoros\Stream;
 
 final class ImageManager
 {
-    public static function UploadImage(string $id, string $tableName, ?string $persnaliseRequete = null): int
+    public static function UploadImage(string $id, string $tableName, Api $api, ?string $persnaliseRequete = null): int
     {
-        $api = new Api;
         $targetDir = __DIR__.'/images/';
         $maxFileSize = 10 * 1024 * 1024;
 

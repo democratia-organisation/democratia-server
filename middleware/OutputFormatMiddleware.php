@@ -2,11 +2,15 @@
 
 namespace Koyok\democratia\middleware;
 
+use Koyok\democratia\data\query\Api;
+use Laminas\Diactoros\StreamFactory;
 use Psr\Http\Message\{ResponseInterface, ServerRequestInterface};
 use Psr\Http\Server\{MiddlewareInterface, RequestHandlerInterface};
 
 final class OutputFormatMiddleware implements MiddlewareInterface
 {
+    public function __construct(private Api $api) {}
+
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
         $response = $handler->handle($request);
@@ -17,13 +21,12 @@ final class OutputFormatMiddleware implements MiddlewareInterface
 
     public function OutputFormating(ResponseInterface $response): ResponseInterface
     {
-        $retour = json_decode($response->getBody(), true);
-        $retour['sucess'] = $response->getStatusCode() < 399;
-        $retour['message'] = \count($retour) > 0 ? 'Requête réussi' : 'Requêtre réussi sans contenu';
-        $retour['data'] = $retour;
-        $retour['code'] = $response->getStatusCode();
+        $body = json_decode($response->getBody(), true);
+        $this->api->valeurRetourne = $body;
+        $retour = $this->api->getTabRetour();
+        $stream = new StreamFactory()->createStream(json_encode($retour, JSON_THROW_ON_ERROR));
 
-        return $response;
+        return $response->withBody($stream);
 
     }
 }

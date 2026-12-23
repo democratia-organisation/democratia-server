@@ -71,7 +71,7 @@ class TestCase extends BaseTestCase
             ],
         ];
         if ($this->token != '') {
-            $baseArray['headers']['Authorization'] = "Bearer: $this->token";
+            $baseArray['headers']['Authorization'] = "Bearer $this->token";
         }
         $this->client = new Client($baseArray);
     }

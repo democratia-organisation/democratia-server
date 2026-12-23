@@ -21,7 +21,7 @@ final class GroupeController
 
         $paletteTitle = '';
         $result = $this->api->execute([$args['idInternaute']], 'SELECT bin_to_uuid(g.id_groupe, 1) AS id_groupe, g.image, bin_to_uuid(id_internaute,1) AS id_internaute FROM groupe g INNER JOIN infos_membre ifo ON ifo.id_groupe = g.id_groupe WHERE ifo.id_internaute = uuid_to_bin(?,1)');
-        foreach ($result['data'] as $key => $data) {
+        foreach ($result as $key => $data) {
             $fichierPath = ImageManager::GetImage($data['image']);
             if ($key == 0) {
                 $paletteTitle = 'groupes_image_of_'.$data['id_internaute'];
@@ -49,7 +49,7 @@ final class GroupeController
         g.image AS image, budget, nb_signalement, nbj_dft_discuss, nbj_dft_vote, image_size, ifo.id_role  
         FROM groupe g  INNER JOIN infos_membre ifo ON g.id_groupe = ifo.id_groupe WHERE ifo.id_internaute=uuid_to_bin(?,1)');
 
-        foreach ($firstRequest['data'] as $key => $value) {
+        foreach ($firstRequest as $key => $value) {
             $role = $value['id_role'];
             $is_admin = false;
             switch ($role) {
@@ -59,7 +59,7 @@ final class GroupeController
                 default:
                     break;
             }
-            $firstRequest['data'][$key]['is_admin'] = $is_admin;
+            $firstRequest[$key]['is_admin'] = $is_admin;
         }
 
         return $firstRequest;
@@ -89,7 +89,7 @@ final class GroupeController
 
     public function PublierImageGroupe(ServerRequestInterface $request, array $args): array
     {
-        $imageSize = ImageManager::UploadImage($args['idGroupe'], 'groupe', 'UPDATE groupe SET image=? WHERE id_groupe=UUID_TO_BIN(?, 0)');
+        $imageSize = ImageManager::UploadImage($args['idGroupe'], 'groupe', $this->api, 'UPDATE groupe SET image=? WHERE id_groupe=UUID_TO_BIN(?, 0)');
         $this->api->execute([$imageSize, $args['id_groupe']], 'UPDATE groupe SET image_size=? WHERE id_groupe=UUID_TO_BIN(?,1)');
 
         return [];

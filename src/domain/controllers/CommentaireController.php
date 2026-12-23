@@ -29,8 +29,8 @@ final class CommentaireController
                 ->setTypeNotification('normal');
             $resultMail = $this->api->execute([], 'SELECT personnes_a_notifier_mail(1) AS mail_concerned');
             $resultMobile = $this->api->execute([], 'SELECT personnes_a_notifier_mobile(1) AS mobile_concerned');
-            if ($resultMail['data'][0]['mail_concerned'] != null) {
-                $result = json_decode($resultMail['data'][0]['mail_concerned'], true);
+            if ($resultMail[0]['mail_concerned'] != null) {
+                $result = json_decode($resultMail[0]['mail_concerned'], true);
                 foreach ($result as $valeurs) {
                     $metadata = $metadata->FromString($valeurs['metadata']);
                     $options = $options
@@ -40,8 +40,8 @@ final class CommentaireController
                     $broker->Produce($options);
                 }
             }
-            if ($resultMobile['data'][0]['mobile_concerned']) {
-                $result = json_decode($resultMobile['data'][0]['mobile_concerned'], true);
+            if ($resultMobile[0]['mobile_concerned']) {
+                $result = json_decode($resultMobile[0]['mobile_concerned'], true);
                 foreach ($result as $valeurs) {
                     $metadata = $metadata->FromString($valeurs['metadata']);
                     $options = $options
