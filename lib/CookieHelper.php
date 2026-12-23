@@ -2,13 +2,15 @@
 
 namespace Koyok\democratia\lib;
 
-// Helper pour générer le header Set-Cookie
 function buildRefreshCookie(string $rawToken = '', int $maxAgeSeconds = 0): string
 {
-    // Utilisez SameSite=Strict si front et API sont sur le même domaine,
-    // ou SameSite=None si les domaines/ports diffèrent (ex: localhost:5001 -> api.local)
+    [$isDev, $isProd] = ServiceConfigurationLibrary::EnvDetermination();
+    // TODO : si tous les cookies sont bloquées, alors le détecter et mettre un message client
+    $brutString = $isDev ? 'rt=%s; Max-Age=%d; Path=/auth; HttpOnly; Secure; SameSite=None'
+        : ($isProd ? 'rt=%s; Max-Age=%d; Path=/auth; HttpOnly; Secure; SameSite=Strict' : throw new \Exception('Error Processing Request', CodeDeRetourApi::Malicious->value));
+
     return \sprintf(
-        'rt=%s; Max-Age=%d; Path=/auth; HttpOnly; Secure; SameSite=None',
+        $brutString,
         $rawToken,
         $maxAgeSeconds
     );
